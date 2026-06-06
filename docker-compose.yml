@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: barber_mysql
+    environment:
+      MYSQL_DATABASE: barber_ai
+      MYSQL_ROOT_PASSWORD: 123456
+    ports:
+      # Map ra máy host cổng 3308 (để tránh trùng cổng 3306 và 3307)
+      - "3308:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  mcp-server:
+    build: .
+    container_name: barber_mcp_server
+    restart: on-failure
+    ports:
+      # Map ra máy host cổng 8085 (để tránh trùng cổng 8080 mặc định)
+      - "8085:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/barber_ai?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=123456
+      # host.docker.internal giúp container gọi ngược lại ra LM Studio ở máy thật
+      - LMSTUDIO_API_URL=http://host.docker.internal:1234/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:
