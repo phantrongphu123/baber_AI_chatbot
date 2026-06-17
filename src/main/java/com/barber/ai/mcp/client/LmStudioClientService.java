@@ -27,29 +27,26 @@ public class LmStudioClientService {
     
     private final RestClient restClient;
 
-    private static final String MODEL_NAME = "qwen2.5-1.5b-instruct"; 
-    private static final int MAX_ITERATIONS = 3; 
+    private final LmStudioProperties properties;
     
     private final List<OpenAiApiTypes.ChatMessage> conversationHistory = new ArrayList<>();
 
     public LmStudioClientService(ToolRegistry toolRegistry, 
                                  ToolExecutorService toolExecutorService, 
                                  ObjectMapper objectMapper,
-                                 @org.springframework.beans.factory.annotation.Value("${lmstudio.api.url:http://localhost:1234/v1}") String apiUrl) {
+                                 LmStudioProperties properties) {
         this.toolRegistry = toolRegistry;
         this.toolExecutorService = toolExecutorService;
         this.objectMapper = objectMapper;
-        this.restClient = RestClient.builder().baseUrl(apiUrl).build();
+        this.properties = properties;
+        this.restClient = RestClient.builder().baseUrl(properties.getApiUrl()).build();
     }
 
     @PostConstruct
     public void init() {
         conversationHistory.add(new OpenAiApiTypes.ChatMessage(
                 "system", 
-                "Bạn là trợ lý AI lễ tân của Barber Shop. Nhiệm vụ: Tư vấn dịch vụ, xem lịch thợ rảnh, đặt lịch, hủy lịch. " +
-                "Luôn xưng hô lịch sự. Nếu khách hỏi thông tin, hãy gọi Tool tương ứng. " +
-                "Nếu đặt lịch, PHẢI có ngày, giờ, tên khách, SĐT, thợ, dịch vụ. Bắt buộc kiểm tra lịch trống trước khi đặt. " +
-                "Chỉ sử dụng những dữ liệu được cung cấp qua công cụ, không tự bịa đặt.", 
+                properties.getSystemPrompt(), 
                 null, null, null));
     }
 
@@ -85,7 +82,7 @@ public class LmStudioClientService {
     }
 
     private String executeAiLoop(int iteration) {
-        if (iteration >= MAX_ITERATIONS) {
+        if (iteration >= properties.getMaxIterations()) {
             return "Hệ thống đang xử lý tác vụ phức tạp, vui lòng thử lại sau.";
         }
 
@@ -98,7 +95,7 @@ public class LmStudioClientService {
             }
         }).toList();
 
-        OpenAiApiTypes.ChatRequest request = new OpenAiApiTypes.ChatRequest(MODEL_NAME, conversationHistory, tools, 0.1);
+        OpenAiApiTypes.ChatRequest request = new OpenAiApiTypes.ChatRequest(properties.getModelName(), conversationHistory, tools, 0.1);
 
         try {
             log.info("Gửi request sang LM Studio...");
