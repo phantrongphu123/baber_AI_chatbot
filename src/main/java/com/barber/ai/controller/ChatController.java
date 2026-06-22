@@ -16,14 +16,19 @@ public class ChatController {
 
     @PostMapping
     public Map<String, String> chat(@RequestBody Map<String, String> request) {
+        String clientId = request.get("clientId");
         String userMessage = request.get("message");
         String imageUrl = request.get("imageUrl");
+        
+        if (clientId == null || clientId.trim().isEmpty()) {
+            return Map.of("response", "Vui lòng cung cấp clientId.");
+        }
         
         if ((userMessage == null || userMessage.trim().isEmpty()) && (imageUrl == null || imageUrl.trim().isEmpty())) {
             return Map.of("response", "Vui lòng nhập nội dung tin nhắn hoặc tải ảnh lên.");
         }
         
-        String aiResponse = lmStudioClientService.chat(userMessage, imageUrl);
+        String aiResponse = lmStudioClientService.chat(clientId, userMessage, imageUrl);
         return Map.of("response", aiResponse);
     }
 }

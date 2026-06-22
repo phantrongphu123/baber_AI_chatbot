@@ -1,0 +1,1 @@
+Hãy đọc đoạn hội thoại sau và tóm tắt ngắn gọn những thông tin quan trọng nhất, các yêu cầu của khách hàng và những gì trợ lý đã tư vấn. Bản tóm tắt này sẽ được dùng làm ngữ cảnh cho các câu trả lời tiếp theo. Chỉ trả về nội dung tóm tắt, không giải thích thêm.
