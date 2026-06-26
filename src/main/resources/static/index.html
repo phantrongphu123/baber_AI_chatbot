@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant Tester</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar for settings -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fa-solid fa-robot"></i> AI Tester</h2>
+            </div>
+            
+            <div class="settings-section">
+                <p class="settings-desc">Cấu hình tham số để test API <code>/api/chat</code></p>
+                
+                <div class="settings-group">
+                    <label for="clientId">Client ID *</label>
+                    <input type="text" id="clientId" placeholder="Nhập Client ID..." value="test-client-123">
+                </div>
+                
+                <div class="settings-group">
+                    <label for="imageUrl">Image URL (Tùy chọn)</label>
+                    <input type="text" id="imageUrl" placeholder="https://example.com/image.jpg">
+                    <small>Dùng cho các task có liên quan đến hình ảnh (Vision)</small>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <p><i class="fa-solid fa-code"></i> Developed for AI Chatbot Backend</p>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-container">
+            <header class="chat-header">
+                <div class="header-info">
+                    <h3>Chat Session</h3>
+                    <span class="status"><i class="fa-solid fa-circle"></i> Online</span>
+                </div>
+                <button class="clear-btn" id="clearBtn" title="Clear Chat">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </header>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message ai">
+                    <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="bubble">Xin chào! Tôi đã sẵn sàng để test các tính năng AI. Hãy nhập tin nhắn của bạn.</div>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <form id="chatForm" class="chat-form">
+                    <input type="text" id="messageInput" placeholder="Nhập tin nhắn..." autocomplete="off">
+                    <button type="submit" id="sendBtn">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
