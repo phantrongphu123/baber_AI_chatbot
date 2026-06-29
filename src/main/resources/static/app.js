@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    'Accept': 'text/event-stream'
                 },
                 body: JSON.stringify({
                     clientId: clientId,
@@ -65,32 +65,95 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
 
-            const textResponse = await response.text();
-            let data;
-            try {
-                data = JSON.parse(textResponse);
-            } catch (e) {
-                console.error("Lỗi parse JSON. HTML trả về:", textResponse);
-                throw new Error("Server không trả về chuẩn JSON. Backend Spring Boot đã chạy ở port 8080 chưa?");
+            if (!response.ok) {
+                const textResponse = await response.text();
+                let errorMsg = textResponse;
+                try {
+                    const data = JSON.parse(textResponse);
+                    errorMsg = data.message || data.error || textResponse;
+                } catch (e) {}
+                throw new Error(errorMsg || `HTTP ${response.status}`);
             }
-            
+
             hideTypingIndicator();
-            
-            if (response.ok) {
-                // Backend returns JSON: { "response": "..." }
-                appendMessage('ai', data.response || 'Không có phản hồi từ AI.');
-            } else {
-                appendMessage('ai', 'Lỗi: ' + (data.message || data.error || 'Không thể kết nối đến server.'), null, true);
+
+            // Tạo bong bóng chat trống cho AI để hiển thị nội dung stream dần dần
+            const aiMessageDiv = appendEmptyMessage('ai');
+            const bubbleDiv = aiMessageDiv.querySelector('.bubble');
+            let fullResponseText = "";
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                let lines = buffer.split("\n");
+                // Giữ lại phần dòng chưa hoàn chỉnh ở cuối
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                    const trimmed = line.trim();
+                    if (!trimmed) continue;
+                    if (trimmed.startsWith(":")) continue; // comment trong SSE
+
+                    if (line.startsWith("data:")) {
+                        let token = line.slice(5);
+                        fullResponseText += token;
+                        bubbleDiv.innerHTML = formatAiMessage(fullResponseText);
+                        scrollToBottom();
+                    }
+                }
+            }
+
+            // Xử lý nốt phần dữ liệu còn lại trong buffer nếu có
+            if (buffer) {
+                if (buffer.startsWith("data:")) {
+                    let token = buffer.slice(5);
+                    fullResponseText += token;
+                    bubbleDiv.innerHTML = formatAiMessage(fullResponseText);
+                    scrollToBottom();
+                }
+            }
+
+            if (!fullResponseText) {
+                bubbleDiv.innerHTML = 'Không có phản hồi từ AI.';
             }
 
         } catch (error) {
             hideTypingIndicator();
-            appendMessage('ai', 'Lỗi kết nối: ' + error.message, null, true);
+            appendMessage('ai', 'Lỗi: ' + error.message, null, true);
         } finally {
             sendBtn.disabled = false;
             messageInput.focus();
         }
     });
+
+    function appendEmptyMessage(sender) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}`;
+
+        let avatarIcon = sender === 'user' ? 'fa-user' : 'fa-robot';
+
+        messageDiv.innerHTML = `
+            <div class="avatar"><i class="fa-solid ${avatarIcon}"></i></div>
+            <div class="bubble"></div>
+        `;
+
+        chatMessages.insertBefore(messageDiv, typingIndicatorContainer);
+        scrollToBottom();
+        return messageDiv;
+    }
+
+    function formatAiMessage(text) {
+        if (window.marked && typeof window.marked.parse === 'function') {
+            return window.marked.parse(text);
+        }
+        return escapeHtml(text).replace(/\n/g, '<br>');
+    }
 
     clearBtn.addEventListener('click', () => {
         // Xóa các message ngoại trừ message chào mừng đầu tiên và typing indicator
